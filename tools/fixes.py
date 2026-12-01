@@ -19,9 +19,14 @@
     python3 tools/fixes.py --todo       막는 것 없고 아직 대기인 것만 (반영 대상 · 준비물이 남았거나 (예약 작업) 인 카드는 뺍니다)
     python3 tools/fixes.py --json       기계가 읽는 목록
     python3 tools/fixes.py --report     docs/FIXES.md 를 다시 만듭니다
+    python3 tools/fixes.py --pin-check  이 파일이 tools/fixes.pin 에 적힌 원본(QA-tool)과 같은지 (손으로 고쳤으면 1)
 
     --repo owner/name   다른 저장소 (기본값은 이 저장소)
     --from  issues.json GitHub API 응답을 미리 받아 둔 파일에서 읽습니다
+
+이 파일은 hyunjeongshin83/QA-tool 의 tools/fixes/fixes.py 한 벌이 원본입니다 (MN-236-2 · 대표님 결정).
+앱 저장소에서 손으로 고치지 마세요 — 원본을 고치고 tools/fixes.pin 을 새로 적습니다.
+저장소별 값(기본 저장소)은 같은 폴더의 fixes.config.json 에 둡니다.
 
 이슈를 직접 받아 오려면 GITHUB_TOKEN 이 필요합니다. 없으면 --from 을 쓰거나,
 저장소에 들어 있는 docs/FIXES.md 를 읽으십시오.
@@ -38,7 +43,20 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_REPO = 'hyunjeongshin83/MediNote'
+
+
+def _load_config():
+    """저장소별 값은 이 파일 옆 fixes.config.json 에 둡니다 — 이 파일 자체는 저장소마다 같아야 합니다."""
+    path = Path(__file__).resolve().with_name('fixes.config.json')
+    try:
+        cfg = json.loads(path.read_text(encoding='utf-8'))
+        repo = cfg['default_repo']
+        if not re.fullmatch(r'[\w.-]+/[\w.-]+', repo):
+            raise ValueError(repo)
+        return repo
+    except (OSError, KeyError, ValueError) as e:
+        sys.exit('tools/fixes.config.json 이 없거나 틀렸습니다 ({"default_repo": "owner/name"} 이어야 합니다): %s' % e)
+
 
 KEYS = ['id', '파일', '무엇', '어떻게', '확인', '막는것', '준비물', '상태']
 BLOCK = re.compile(r'```fix[ \t]*\n(.*?)```', re.S)
@@ -117,7 +135,7 @@ def _list_open(repo, token, tries=3, wait=2):
     base = 'https://api.github.com/repos/%s/issues' % repo
     for i in range(tries):
         out = []
-        for page in range(1, 11):      # 열린 이슈가 백 건을 넘으면 오래된 것이 목록에서 잘려 FIXES.md 에서 빠집니다 (2026-11-16 #204 를 올린 뒤 MN-15-1~4 가 사라짐)
+        for page in range(1, 51):      # (50쪽 = 5000건 · 백신노트가 전부터 쓰던 상한 — #265 Codex) 열린 이슈가 백 건을 넘으면 오래된 것이 목록에서 잘려 FIXES.md 에서 빠집니다 (2026-11-16 #204 를 올린 뒤 MN-15-1~4 가 사라짐)
             part = _get(base + '?state=open&per_page=100&page=%d' % page, token)
             out.extend(part)
             if len(part) < 100:
@@ -151,12 +169,19 @@ def fetch(repo, token):
             continue
         if not iss.get('comments'):
             continue
-        try:
-            cs = _get('https://api.github.com/repos/%s/issues/%s/comments'
-                      % (repo, iss['number']), token)
-            iss['_comments'] = [c.get('body') or '' for c in cs]
-        except urllib.error.HTTPError:
-            iss['_comments'] = []
+        cs = []
+        for page in range(1, 51):      # 댓글은 한 쪽에 서른 개 — 뒤쪽 댓글의 고칠 것·상태 고침이 빠지지 않게 쪽마다 받습니다
+            try:
+                part = _get('https://api.github.com/repos/%s/issues/%s/comments?per_page=100&page=%d'
+                            % (repo, iss['number'], page), token)
+            except (urllib.error.HTTPError, urllib.error.URLError) as e:
+                # 댓글이 빠진 채로 만들면 댓글로 단 카드·상태 고침이 사라진 FIXES.md 가 됩니다 — 멈춥니다
+                sys.exit('이슈 #%s 의 댓글을 받지 못했습니다 (%s) — 빠진 채로 목록을 만들지 않습니다. 다시 돌려 주세요.'
+                         % (iss['number'], getattr(e, 'code', e)))
+            cs.extend(part)
+            if len(part) < 100:
+                break
+        iss['_comments'] = [c.get('body') or '' for c in cs]
     return out
 
 
@@ -372,14 +397,40 @@ def report(items, repo):
     return '\n'.join(L) + '\n'
 
 
+def pin_check():
+    """이 파일의 sha256 이 tools/fixes.pin 에 적힌 것과 같은지. 네트워크를 쓰지 않습니다."""
+    import hashlib
+    here = Path(__file__).resolve()
+    pin = here.with_name('fixes.pin')
+    try:
+        lines = dict(l.split(':', 1) for l in pin.read_text(encoding='utf-8').splitlines() if ':' in l)
+        want = lines['sha256'].strip()
+        src = lines['source'].strip()
+    except (OSError, KeyError):
+        print('tools/fixes.pin 이 없거나 틀렸습니다 (source: · sha256: 두 줄이어야 합니다)')
+        return 1
+    got = hashlib.sha256(here.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
+    if got != want:
+        print('tools/fixes.py 가 원본(%s)과 다릅니다 — 손으로 고친 것이 있습니다.\n'
+              '  기대 %s\n  실제 %s\n'
+              '  원본을 고쳐 QA-tool 에 올리고, 받아 온 뒤 tools/fixes.pin 을 새로 적으세요.' % (src, want, got))
+        return 1
+    print('tools/fixes.py 는 %s 와 같습니다' % src)
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser(description='이슈의 「고칠 것」을 읽어 냅니다')
-    p.add_argument('--repo', default=DEFAULT_REPO)
+    p.add_argument('--repo', default=None, help='owner/name (비우면 tools/fixes.config.json 의 default_repo)')
     p.add_argument('--from', dest='from_file', help='미리 받아 둔 이슈 JSON')
     p.add_argument('--todo', action='store_true', help='바로 반영할 것만')
     p.add_argument('--json', action='store_true')
     p.add_argument('--report', action='store_true', help='docs/FIXES.md 를 다시 만듭니다')
+    p.add_argument('--pin-check', action='store_true', help='이 파일이 tools/fixes.pin 의 원본과 같은지')
     a = p.parse_args()
+    if a.pin_check:
+        sys.exit(pin_check())
+    a.repo = a.repo or _load_config()      # 설정 파일은 기본 저장소가 정말 필요할 때만 읽습니다 (--help · --pin-check · --repo 는 없어도 됩니다)
 
     items = collect(a.repo, a.from_file)
     if a.report and _STALE:     # 빠진 채로 FIXES.md 를 덮어쓰지 않습니다
