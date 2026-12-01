@@ -450,12 +450,14 @@ def pin_check():
     try:
         lines = dict(l.split(':', 1) for l in pin.read_text(encoding='utf-8').splitlines() if ':' in l)
         src = lines['source'].strip()
-        checks = [('tools/fixes.py', here, lines['sha256'].strip())]
+        checks = [('tools/fixes.py', here, lines['sha256'].strip()),
+                  # 형식 문서도 한 벌입니다 (QA-tool tools/fixes/FIX-FORMAT.md) — 줄이 없으면 건너뛰지 않고 실패합니다
+                  ('docs/FIX-FORMAT.md', here.parent.parent / 'docs' / 'FIX-FORMAT.md', lines['format_sha256'].strip())]
+        if not all(c[2] for c in checks):
+            raise KeyError('빈 값')
     except (OSError, KeyError):
-        print('tools/fixes.pin 이 없거나 틀렸습니다 (source: · sha256: 두 줄이어야 합니다)')
+        print('tools/fixes.pin 이 없거나 틀렸습니다 (source: · sha256: · format_sha256: 세 줄이 모두 있어야 합니다)')
         return 1
-    if lines.get('format_sha256'):      # 형식 문서도 한 벌일 때 (QA-tool tools/fixes/FIX-FORMAT.md)
-        checks.append(('docs/FIX-FORMAT.md', here.parent.parent / 'docs' / 'FIX-FORMAT.md', lines['format_sha256'].strip()))
     bad = 0
     for name, path, want in checks:
         try:
