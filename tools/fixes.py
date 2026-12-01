@@ -58,8 +58,6 @@ def _load_config():
         sys.exit('tools/fixes.config.json 이 없거나 틀렸습니다 ({"default_repo": "owner/name"} 이어야 합니다): %s' % e)
 
 
-DEFAULT_REPO = _load_config()
-
 KEYS = ['id', '파일', '무엇', '어떻게', '확인', '막는것', '준비물', '상태']
 BLOCK = re.compile(r'```fix[ \t]*\n(.*?)```', re.S)
 
@@ -171,12 +169,19 @@ def fetch(repo, token):
             continue
         if not iss.get('comments'):
             continue
-        try:
-            cs = _get('https://api.github.com/repos/%s/issues/%s/comments'
-                      % (repo, iss['number']), token)
-            iss['_comments'] = [c.get('body') or '' for c in cs]
-        except urllib.error.HTTPError:
-            iss['_comments'] = []
+        cs = []
+        for page in range(1, 51):      # 댓글은 한 쪽에 서른 개 — 뒤쪽 댓글의 고칠 것·상태 고침이 빠지지 않게 쪽마다 받습니다
+            try:
+                part = _get('https://api.github.com/repos/%s/issues/%s/comments?per_page=100&page=%d'
+                            % (repo, iss['number'], page), token)
+            except (urllib.error.HTTPError, urllib.error.URLError) as e:
+                # 댓글이 빠진 채로 만들면 댓글로 단 카드·상태 고침이 사라진 FIXES.md 가 됩니다 — 멈춥니다
+                sys.exit('이슈 #%s 의 댓글을 받지 못했습니다 (%s) — 빠진 채로 목록을 만들지 않습니다. 다시 돌려 주세요.'
+                         % (iss['number'], getattr(e, 'code', e)))
+            cs.extend(part)
+            if len(part) < 100:
+                break
+        iss['_comments'] = [c.get('body') or '' for c in cs]
     return out
 
 
@@ -416,7 +421,7 @@ def pin_check():
 
 def main():
     p = argparse.ArgumentParser(description='이슈의 「고칠 것」을 읽어 냅니다')
-    p.add_argument('--repo', default=DEFAULT_REPO)
+    p.add_argument('--repo', default=None, help='owner/name (비우면 tools/fixes.config.json 의 default_repo)')
     p.add_argument('--from', dest='from_file', help='미리 받아 둔 이슈 JSON')
     p.add_argument('--todo', action='store_true', help='바로 반영할 것만')
     p.add_argument('--json', action='store_true')
@@ -425,6 +430,7 @@ def main():
     a = p.parse_args()
     if a.pin_check:
         sys.exit(pin_check())
+    a.repo = a.repo or _load_config()      # 설정 파일은 기본 저장소가 정말 필요할 때만 읽습니다 (--help · --pin-check · --repo 는 없어도 됩니다)
 
     items = collect(a.repo, a.from_file)
     if a.report and _STALE:     # 빠진 채로 FIXES.md 를 덮어쓰지 않습니다
