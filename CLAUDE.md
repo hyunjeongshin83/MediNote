@@ -27,8 +27,8 @@ tools/fixes.py       이슈에서 직접 읽어 내는 도구
 
 **고치고 나면 두 가지를 하세요.**
 
-1. 그 이슈의 `fix` 칸에서 `상태:` 를 `반영됨 · <커밋해시>` 로 바꿉니다
-2. `python3 tools/fixes.py --report` 로 `docs/FIXES.md` 를 다시 만들어 함께 커밋합니다
+1. 그 이슈의 `fix` 칸에서 `상태:` 를 `반영됨 · #<PR 번호>` 로 바꿉니다 (squash 병합이면 PR 의 커밋 해시가 main 에 남지 않습니다 · main 에 직접 커밋했으면 해시)
+2. `docs/FIXES.md` 는 main 병합 뒤 Actions(`.github/workflows/fixes-report.yml`)가 다시 만듭니다 — PR 에 따로 커밋하지 마세요. 바로 확인하려면 `python3 tools/fixes.py --report` 로 직접 돌려도 됩니다
 
 이걸 안 하면 다음 번에 같은 것을 또 고칩니다.
 

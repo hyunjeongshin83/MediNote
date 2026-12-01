@@ -19,6 +19,7 @@
     python3 tools/fixes.py --todo       막는 것 없고 아직 대기인 것만 (반영 대상 · 준비물이 남았거나 (예약 작업) 인 카드는 뺍니다)
     python3 tools/fixes.py --json       기계가 읽는 목록
     python3 tools/fixes.py --report     docs/FIXES.md 를 다시 만듭니다
+    (상태 `환경 대기 · <무엇>` 은 「환경이 막은 것」 표로, 결정 없이 30일 넘은 대기는 「오래된 대기」 절로 갑니다)
     python3 tools/fixes.py --pin-check  이 파일이 tools/fixes.pin 에 적힌 원본(QA-tool)과 같은지 (손으로 고쳤으면 1)
 
     --repo owner/name   다른 저장소 (기본값은 이 저장소)
@@ -276,10 +277,26 @@ def _question_line(blocked, today=None):
     return '질문 없는 대기   %d건 / %d건 (그중 30일 넘은 것 %d건)' % (len(noq), len(need), old)
 
 
+OLD_DAYS = 30
+
+
+def _days_old(item, today=None):
+    """이슈를 올린 날부터 며칠 됐는지. 날짜를 모르면 0 (오래된 대기로 보내지 않습니다)."""
+    import datetime
+    today = today or datetime.datetime.now(datetime.timezone.utc).date()
+    try:
+        return (today - datetime.date.fromisoformat(item['생성일'])).days
+    except (KeyError, ValueError):
+        return 0
+
+
 def report(items, repo):
     t = [x for x in items if todo(x)]
     hands = [x for x in items if needs_hands(x)]
     blocked = [x for x in items if not todo(x) and not needs_hands(x) and x.get('상태', '').startswith('대기')]
+    env = [x for x in items if x.get('상태', '').startswith('환경 대기')]   # 도구·망·콘솔이 막은 것 — 사람 대기에 섞이면 나이가 부풀고 3부에서 대표님께 묻게 됨 (#49 MN-49-3)
+    old = [x for x in blocked if _days_old(x) >= OLD_DAYS]                  # 결정 없이 30일 넘은 것 — 별도 절로 (#59 MN-59-2)
+    fresh = [x for x in blocked if x not in old]
     done = [x for x in items if x.get('상태', '').startswith('반영됨')]
     held = [x for x in items if x.get('상태', '').startswith('보류')]
     doing = [x for x in items if x.get('상태', '').startswith('진행')]   # 어느 세션이 맡아 고치는 중 — 끊기면 여기서 이어받습니다
@@ -294,7 +311,8 @@ def report(items, repo):
     A('```')
     A('저장소       %s' % repo)
     A('바로 반영    %d 건' % len(t))
-    A('사람 대기    %d 건' % len(blocked))
+    A('사람 대기    %d 건 (그중 %d일 넘은 것 %d 건 — 아래 「오래된 대기」 절)' % (len(blocked), OLD_DAYS, len(old)))
+    A('환경 대기    %d 건' % len(env))
     A('결정 끝남·손 필요  %d 건' % len(hands))
     A('반영됨       %d 건' % len(done))
     A('진행 중      %d 건' % len(doing))
@@ -348,20 +366,47 @@ def report(items, repo):
 
     A('## 사람이 정해야 넘어가는 것')
     A('')
-    if blocked:
+    if fresh:
         A('| id | 이슈 | 무엇 | 막는 것 |')
         A('|---|---|---|---|')
-        for x in blocked:
+        for x in fresh:
             A('| `%s` | #%s | %s | **%s** |' % (
                 x.get('id'), x.get('이슈'), x.get('무엇', ''), x.get('막는것', '')))
     else:
         A('없습니다.')
     A('')
 
+    A('## 오래된 대기 — 결정 없이 %d일 넘은 것' % OLD_DAYS)
+    A('')
+    A('지우지 않았습니다. 큐가 사실보다 길어 보이지 않게 따로 모았고, **닫을지(보류로 돌릴지) 정해 주시면 됩니다.**')
+    A('')
+    if old:
+        A('| id | 이슈 | 나이 | 무엇 | 막는 것 |')
+        A('|---|---|---|---|---|')
+        for x in sorted(old, key=lambda y: -_days_old(y)):
+            A('| `%s` | #%s | %d일 | %s | **%s** |' % (
+                x.get('id'), x.get('이슈'), _days_old(x), x.get('무엇', ''), x.get('막는것', '')))
+    else:
+        A('없습니다.')
+    A('')
+
+    if env:
+        A('## 환경이 막은 것')
+        A('')
+        A('도구·망·콘솔 설정이 막아 **결정이 아니라 환경이 풀려야** 넘어가는 것입니다 (`상태: 환경 대기 · <무엇이 막는지>`). 사람 대기 나이에 세지 않고, 대표님께 묻는 3부에 올리지 않습니다.')
+        A('')
+        A('| id | 이슈 | 무엇 | 막는 것 |')
+        A('|---|---|---|---|')
+        for x in env:
+            st = x.get('상태', '')
+            why = st.split('·', 1)[1].strip() if '·' in st else ''
+            A('| `%s` | #%s | %s | %s |' % (x.get('id'), x.get('이슈'), x.get('무엇', ''), why))
+        A('')
+
     if done:
         A('## 이미 반영된 것')
         A('')
-        A('| id | 이슈 | 무엇 | 커밋 |')
+        A('| id | 이슈 | 무엇 | 커밋 · PR |')
         A('|---|---|---|---|')
         for x in done:
             st = x.get('상태', '')
@@ -392,8 +437,8 @@ def report(items, repo):
 
     A('---')
     A('')
-    A('반영한 뒤에는 **이슈의 `fix` 칸에서 `상태` 를 `반영됨 · <커밋>` 으로 바꾸고**,')
-    A('이 파일을 `--report` 로 다시 만들어 주세요. 그래야 다음에 또 고치지 않습니다.')
+    A('반영한 뒤에는 **이슈의 `fix` 칸에서 `상태` 를 `반영됨 · #<PR 번호>` (또는 `반영됨 · <커밋>`) 으로 바꿔 주세요.**')
+    A('이 파일은 main 에 병합되면 Actions 가 다시 만듭니다 (`.github/workflows/fixes-report.yml`). 그래야 다음에 또 고치지 않습니다.')
     return '\n'.join(L) + '\n'
 
 
