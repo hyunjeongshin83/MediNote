@@ -443,25 +443,36 @@ def report(items, repo):
 
 
 def pin_check():
-    """이 파일의 sha256 이 tools/fixes.pin 에 적힌 것과 같은지. 네트워크를 쓰지 않습니다."""
+    """이 파일(과 docs/FIX-FORMAT.md)의 sha256 이 tools/fixes.pin 에 적힌 것과 같은지. 네트워크를 쓰지 않습니다."""
     import hashlib
     here = Path(__file__).resolve()
     pin = here.with_name('fixes.pin')
     try:
         lines = dict(l.split(':', 1) for l in pin.read_text(encoding='utf-8').splitlines() if ':' in l)
-        want = lines['sha256'].strip()
         src = lines['source'].strip()
+        checks = [('tools/fixes.py', here, lines['sha256'].strip())]
     except (OSError, KeyError):
         print('tools/fixes.pin 이 없거나 틀렸습니다 (source: · sha256: 두 줄이어야 합니다)')
         return 1
-    got = hashlib.sha256(here.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
-    if got != want:
-        print('tools/fixes.py 가 원본(%s)과 다릅니다 — 손으로 고친 것이 있습니다.\n'
-              '  기대 %s\n  실제 %s\n'
-              '  원본을 고쳐 QA-tool 에 올리고, 받아 온 뒤 tools/fixes.pin 을 새로 적으세요.' % (src, want, got))
-        return 1
-    print('tools/fixes.py 는 %s 와 같습니다' % src)
-    return 0
+    if lines.get('format_sha256'):      # 형식 문서도 한 벌일 때 (QA-tool tools/fixes/FIX-FORMAT.md)
+        checks.append(('docs/FIX-FORMAT.md', here.parent.parent / 'docs' / 'FIX-FORMAT.md', lines['format_sha256'].strip()))
+    bad = 0
+    for name, path, want in checks:
+        try:
+            got = hashlib.sha256(path.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
+        except OSError:
+            print('%s 를 읽지 못했습니다' % name)
+            bad = 1
+            continue
+        if got != want:
+            print('%s 가 원본(%s)과 다릅니다 — 손으로 고친 것이 있습니다.\n'
+                  '  기대 %s\n  실제 %s\n'
+                  '  원본을 고쳐 QA-tool 에 올리고, 받아 온 뒤 tools/fixes.pin 을 새로 적으세요. '
+                  '(저장소만의 규칙은 docs/FIX-FORMAT.local.md 에 적습니다)' % (name, src, want, got))
+            bad = 1
+    if not bad:
+        print('%s 는 %s 와 같습니다' % (' · '.join(c[0] for c in checks), src))
+    return bad
 
 
 def main():
