@@ -104,7 +104,7 @@ header a.open{font-size:12.5px;font-weight:700;color:#06413E;background:var(--br
           <button id="copy" type="button">복사</button>
         </div>
         <button class="inst" id="install" type="button" style="display:none">이 컴퓨터에 설치</button>
-        <div class="st" id="st"></div>
+        <div class="st" id="st" role="status" aria-live="polite"></div>
       </div>
     </div>
   </div>
@@ -142,7 +142,7 @@ header a.open{font-size:12.5px;font-weight:700;color:#06413E;background:var(--br
     } else fallback();
     function fallback(){
       var i=document.getElementById("url"); i.select();
-      try{ document.execCommand("copy"); done(); }
+      try{ if(document.execCommand("copy")) done(); else throw new Error("copy-failed"); }
       catch(e){ st.textContent="복사가 안 됩니다. 주소를 직접 선택해 복사해 주세요."; }
     }
   };
