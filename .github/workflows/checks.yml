@@ -24,6 +24,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # 「고칠 것」 읽는 도구가 QA-tool 원본과 같은지 — 손으로 복사해 쓰다 세 저장소가 107줄 갈라졌던 것 (#236 MN-236-2)
+      - name: fixes.py 가 원본과 같은지
+        run: python3 tools/fixes.py --pin-check
+
       # 7월 사본이 두 달 넘게 웹앱과 달랐던 적이 있습니다 (#12)
       - name: 앱 화면이 웹앱과 같은지
         run: python3 tools/build-packaged-app.py --check
