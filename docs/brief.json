@@ -1,15 +1,6 @@
 {
-  "updated": "2026-12-01T02:07:00Z",
+  "updated": "2026-12-01T12:14:08Z",
   "runs": [
-    {
-      "at": "2026-11-26T21:20:00Z",
-      "task": "메디노트 리서치",
-      "commits": [],
-      "issues": [],
-      "prs": [],
-      "decisions": [],
-      "note": "건강 데이터가 어디로 가는지 — 바깥 주소 11곳 전부 장부에 있음 · 「기기에서 지우기」는 medinote:·medit: 키를 모두 지우고 Supabase 세션은 로그아웃(signOut)이 지움. 새로 알아낸 것 없음"
-    },
     {
       "at": "2026-11-27T02:25:00Z",
       "task": "MedIT 연구",
@@ -151,6 +142,41 @@
         "MN-243-1: 반영 작업 지시문에 「다른 저장소 카드의 상태도 같은 날 바꾼다」 한 줄을 넣어도 될까요 (예/아니오)"
       ],
       "note": "장부 MN-143-3 을 반영됨으로 고침 · 지시문 변경은 제안만"
+    },
+    {
+      "at": "2026-12-01T12:14:08Z",
+      "task": "Claude 운영 에이전트 (MN-236-2 한 벌 도구)",
+      "commits": [
+        {
+          "sha": "613a833",
+          "title": "tools/fixes.py: QA-tool 원본 한 벌을 받아 쓰기 (MN-236-2)"
+        }
+      ],
+      "issues": [],
+      "prs": [
+        {
+          "n": 244,
+          "title": "tools/fixes.py 한 벌 (메디노트)",
+          "state": "merged",
+          "opened": "2026-12-01"
+        },
+        {
+          "n": 272,
+          "title": "tools/fixes.py 한 벌 (백신노트)",
+          "state": "merged",
+          "opened": "2026-12-01"
+        },
+        {
+          "n": 197,
+          "title": "tools/fixes.py 한 벌 (츄구미)",
+          "state": "merged",
+          "opened": "2026-12-01"
+        }
+      ],
+      "decisions": [
+        "NonAlcoholNote #38: Codex 끝남(지적 없음) · 병합이 권한 검사에 막힘 — 병합해도 될까요?"
+      ],
+      "note": ""
     }
   ]
 }
