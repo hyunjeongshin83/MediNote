@@ -308,7 +308,9 @@ input:focus{outline:none;border-color:var(--g4);background:#fff;}
         try{ if(ta&&ta.parentNode) ta.parentNode.removeChild(ta); }catch(e){}
         if(done) ok(); else { toast("복사가 안 돼요. 길게 눌러 복사해 주세요"); resolve(false); }
       }
-      if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(ok,fb); } else fb();
+      var wrote=false;
+      try{ if(navigator.clipboard&&navigator.clipboard.writeText){ wrote=true; navigator.clipboard.writeText(text).then(ok,fb); } }catch(e){ if(wrote){ fb(); return; } }   /* writeText 가 약속 대신 바로 예외를 던져도 대체 길로 (Sourcery #249) */
+      if(!wrote) fb();
     });
   }
 
