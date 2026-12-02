@@ -274,10 +274,12 @@ def _question_line(blocked, today=None):
     음성 브리핑 길은 「결정 대기: <id> → 답」 한 줄이라, 질문이 없는 카드는 그 길로 답할 수 없습니다."""
     import datetime
     today = today or datetime.datetime.now(datetime.timezone.utc).date()
-    need = [x for x in blocked if not x.get('막는것', '').strip().startswith('없음')]
+    # 사람 대기만 센다 — 「없음」 · 「없음 (대표님 결정 …)」 은 뺍니다. 단서 달린 「없음 (…) — 단 …」 은 사람 대기라 넣습니다 (Sourcery #41).
+    need = [x for x in blocked if not _undecided_free(x)]
     if not need:
         return ''
-    noq = [x for x in need if not re.search(r'질문\s*[:：]', x.get('막는것', ''))]
+    # 내용 있는 질문만 질문입니다 (빈 「질문:」 자리는 질문이 아닙니다)
+    noq = [x for x in need if not re.search(r'질문\s*[:：]\s*\S', x.get('막는것', ''))]
     old = 0
     for x in noq:
         try:
