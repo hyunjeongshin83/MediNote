@@ -40,6 +40,7 @@ object MedScheduler {
     private const val KEY_LOG = "log"
     private const val KEY_CODES = "codes"
     private val skipLock = Any()
+    private val logLock = Any()                  // 기록 읽기·쓰기·가져가기를 한 번에 하나씩 — 알림 단추(메인 스레드)와 웹의 medsLogTake(JavaBridge 스레드)가 겹쳐도 기록이 사라지지 않게
     private const val KEY_SHOWN = "shown_"        // 마지막으로 띄운 그 시각 알림에 든 약 id — 건너뛴 뒤 알림을 걷을지 볼 때 씁니다 (PR #206 Codex)
     private const val KEY_SKIP = "skip"          // 오늘 건너뛴 약 {d:"yyyyMMdd", k:["약id|시각"]} (#204 MN-204-1)
     const val CHANNEL = "meds"
@@ -243,18 +244,20 @@ object MedScheduler {
 
     /** 기록 — 웹이 열리면 가져가서 localStorage 기록에 합칩니다 */
     fun addLog(c: Context, action: String, id: String, name: String, time: String) {
-        val arr = try { JSONArray(prefs(c).getString(KEY_LOG, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
-        arr.put(JSONObject().put("action", action).put("id", id).put("name", name).put("time", time).put("at", System.currentTimeMillis()))
-        val trimmed = JSONArray()
-        val start = maxOf(0, arr.length() - 500)
-        for (i in start until arr.length()) trimmed.put(arr.get(i))
-        prefs(c).edit().putString(KEY_LOG, trimmed.toString()).apply()
+        synchronized(logLock) {
+            val arr = try { JSONArray(prefs(c).getString(KEY_LOG, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+            arr.put(JSONObject().put("action", action).put("id", id).put("name", name).put("time", time).put("at", System.currentTimeMillis()))
+            val trimmed = JSONArray()
+            val start = maxOf(0, arr.length() - 500)
+            for (i in start until arr.length()) trimmed.put(arr.get(i))
+            prefs(c).edit().putString(KEY_LOG, trimmed.toString()).apply()
+        }
     }
 
     /** 기록을 돌려주고 비웁니다 */
-    fun takeLog(c: Context): String {
+    fun takeLog(c: Context): String = synchronized(logLock) {
         val s = prefs(c).getString(KEY_LOG, "[]") ?: "[]"
         prefs(c).edit().remove(KEY_LOG).apply()
-        return s
+        s
     }
 }
