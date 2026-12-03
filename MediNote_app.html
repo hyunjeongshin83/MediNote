@@ -38,6 +38,7 @@
     var cfg = window.MEDINOTE_CONFIG, kv = window.MediNoteKV;
     var token = kv && kv.token && kv.token();
     if(!token){
+      try{ window.MediNoteLogin && window.MediNoteLogin.need && window.MediNoteLogin.need("도우미는 로그인 후 이용하실 수 있어요. 로그인하시면 남기신 기록에 맞춰 안내해 드립니다."); }catch(e){}
       return reply("도우미는 로그인 후 이용하실 수 있어요. 화면 오른쪽 위 \u201C로그인\u201D 을 눌러 주세요. "
         + "로그인하시면 남기신 기록에 맞춰 안내해 드립니다.");
     }
@@ -2255,6 +2256,16 @@ html.mnmd-pill-on:not([data-mn-tab="assist"]) .mn-body{padding-bottom:var(--mnmd
 <!-- ===== 로그인 레이어 (개인 아이디 + Google · 계정별 기록) ===== -->
 <script src="vendor/supabase-js-2.umd.js"></script>
 <style>
+#mnlg-need{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147483100;max-width:436px;margin:0 auto;display:none;
+  background:#fff;border:1px solid var(--brand-soft);border-radius:var(--r-lg);box-shadow:0 10px 28px rgba(6,65,62,.22);padding:14px 14px 12px;font-family:'Pretendard',-apple-system,sans-serif;}
+#mnlg-need.on{display:block;}
+#mnlg-need .ttl{font-size:var(--fs-callout);font-weight:700;color:var(--brand);margin-bottom:3px;}
+#mnlg-need .sub{font-size:var(--fs-callout);color:var(--n-600);line-height:1.55;margin-bottom:12px;word-break:keep-all;}
+#mnlg-need .row{display:flex;gap:8px;}
+#mnlg-need button{min-height:44px;border-radius:var(--r-md);font-size:var(--fs-callout);font-weight:700;font-family:inherit;cursor:pointer;padding:0 16px;}
+#mnlg-need .go{flex:1;border:none;background:var(--brand);color:#fff;}
+#mnlg-need .no{border:1px solid var(--n-200);background:#fff;color:var(--n-600);}
+#mnlg-need button:focus-visible{outline:3px solid var(--brand);outline-offset:2px;}
 #mnlg-pill{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:99990;display:flex;align-items:center;gap:7px;
   background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border:1px solid var(--brand-soft);border-radius:var(--r-lg);padding:6px 12px 6px 8px;
   box-shadow:0 6px 16px rgba(6,65,62,.14);cursor:pointer;font-family:'Pretendard',-apple-system,sans-serif;}
@@ -2340,6 +2351,23 @@ html.mnlg-pill-on .mn-ib{display:none!important;} /* #114 MN-114-3 */
     try{ window.dispatchEvent(new CustomEvent("medinote:uid",{detail:v})); }catch(e){} paint(); }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(m){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m];}); }
 
+  // 로그인이 있어야 되는 일(도우미 · 건강기록 클라우드 저장)을 눌렀을 때 — 문장만 띄우지 않고 로그인 단추가 있는 카드를 띄웁니다.
+  function need(msg){
+    var n=el("mnlg-need");
+    if(!n){
+      n=document.createElement("div"); n.id="mnlg-need"; n.setAttribute("role","region"); n.setAttribute("aria-label","로그인 안내");
+      n.innerHTML='<div class="ttl">로그인이 필요해요</div><div class="sub" id="mnlg-need-sub"></div>'
+        +'<div class="row"><button type="button" class="go" id="mnlg-need-go">로그인</button><button type="button" class="no" id="mnlg-need-no">나중에</button></div>';
+      document.body.appendChild(n);
+      el("mnlg-need-go").onclick=function(){ n.classList.remove("on"); open(); };
+      el("mnlg-need-no").onclick=function(){ n.classList.remove("on"); };
+      n.addEventListener("keydown",function(e){ if(e.key==="Escape"){ e.stopPropagation(); n.classList.remove("on"); } });
+    }
+    el("mnlg-need-sub").textContent=msg||"로그인하시면 이 기능을 쓰실 수 있어요.";
+    n.classList.add("on");
+    try{ el("mnlg-need-go").focus(); }catch(e){}
+  }
+
   function build(){
     if(built) return; built=true;
     var pill=document.createElement("div"); pill.id="mnlg-pill"; pill.setAttribute("role","button"); pill.tabIndex=0; pill.setAttribute("aria-label","계정"); /* #61 MN-61-4 — Enter·Space 는 접근성 보강 레이어가 click 으로 */
@@ -2410,6 +2438,7 @@ html.mnlg-pill-on .mn-ib{display:none!important;} /* #114 MN-114-3 */
   function close(){ var s=document.getElementById("mnlg-sheet"),b=document.getElementById("mnlg-back"); if(s)s.classList.remove("on"); if(b)b.classList.remove("on"); }
 
   function paint(){
+    try{ if(user){ var nd=document.getElementById("mnlg-need"); if(nd) nd.classList.remove("on"); } }catch(e){}   // 로그인되면 안내 카드를 걷습니다
     if(!built) return;
     var u=uid(), loggedin=(u!=="guest");
     var name = user ? ((user.user_metadata&&(user.user_metadata.name||user.user_metadata.full_name))||user.email||u) : u;
@@ -2550,7 +2579,7 @@ html.mnlg-pill-on .mn-ib{display:none!important;} /* #114 MN-114-3 */
   }
 
   build(); initSb(); paint();
-  window.MediNoteLogin={ open:open, close:close, setUid:setUid, uid:uid,
+  window.MediNoteLogin={ open:open, close:close, need:need, setUid:setUid, uid:uid,
     google:googleLogin,
     user:function(){ return user; }, client:function(){ return sb; } };
 })();
