@@ -1564,7 +1564,6 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     if(!uid){
       keepLocal(toRows(null));
       st("기기에 저장했어요. 오른쪽 위 \u201C로그인\u201D 후 다시 누르시면 나의 건강기록에도 함께 담깁니다.");
-      try{ window.MediNoteLogin && window.MediNoteLogin.need && window.MediNoteLogin.need("기기에 저장했어요. 로그인 후 다시 누르시면 나의 건강기록에도 함께 담깁니다."); }catch(e){}
       return;
     }
     var rows=toRows(uid);
@@ -2630,7 +2629,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 #mnlg-need{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147483100;max-width:436px;margin:0 auto;display:none;
   background:#fff;border:1px solid var(--brand-soft);border-radius:var(--r-lg);box-shadow:0 10px 28px rgba(6,65,62,.22);padding:14px 14px 12px;font-family:'Pretendard',-apple-system,sans-serif;}
 #mnlg-need.on{display:block;}
-.mnhw-ov.mnlg-hold{display:none !important;}   /* 로그인하는 동안 건강 기기 시트를 잠시 숨깁니다 — 닫지 않아 읽은 값과 저장 단추가 그대로 남습니다 */
 #mnlg-need .ttl{font-size:var(--fs-callout);font-weight:700;color:var(--brand);margin-bottom:3px;}
 #mnlg-need .sub{font-size:var(--fs-callout);color:var(--n-600);line-height:1.55;margin-bottom:12px;word-break:keep-all;}
 #mnlg-need .row{display:flex;gap:8px;}
@@ -2731,10 +2729,9 @@ html.mnlg-pill-on .mn-ib{display:none!important;} /* #114 MN-114-3 */
       n.innerHTML='<div class="ttl">로그인이 필요해요</div><div class="sub" id="mnlg-need-sub"></div>'
         +'<div class="row"><button type="button" class="go" id="mnlg-need-go">로그인</button><button type="button" class="no" id="mnlg-need-no">나중에</button></div>';
       document.body.appendChild(n);
-      // 건강 기기 시트(.mnhw-ov · z-index 최상)가 열려 있으면 로그인 시트가 그 아래로 가려지므로, 로그인하는 동안만 시트를 숨기고 닫을 때 되돌립니다 (PR #255 Codex)
-      el("mnlg-need-go").onclick=function(){ n.classList.remove("on"); try{ document.querySelectorAll(".mnhw-ov.on").forEach(function(o){ o.classList.add("mnlg-hold"); }); }catch(e){} open(); };
+      el("mnlg-need-go").onclick=function(){ n.classList.remove("on"); open(); };
       el("mnlg-need-no").onclick=function(){ n.classList.remove("on"); };
-      n.addEventListener("keydown",function(e){ if(e.key==="Escape"){ n.classList.remove("on"); } });
+      n.addEventListener("keydown",function(e){ if(e.key==="Escape"){ e.stopPropagation(); n.classList.remove("on"); } });
     }
     el("mnlg-need-sub").textContent=msg||"로그인하시면 이 기능을 쓰실 수 있어요.";
     n.classList.add("on");
@@ -2808,8 +2805,7 @@ html.mnlg-pill-on .mn-ib{display:none!important;} /* #114 MN-114-3 */
     el("mnlg-x").onclick=close;
   }
   function open(){ build(); otpSent=false; setMode(authMode); paint(); document.getElementById("mnlg-back").classList.add("on"); requestAnimationFrame(function(){ document.getElementById("mnlg-sheet").classList.add("on"); }); }
-  function close(){ var s=document.getElementById("mnlg-sheet"),b=document.getElementById("mnlg-back"); if(s)s.classList.remove("on"); if(b)b.classList.remove("on");
-    try{ document.querySelectorAll(".mnhw-ov.mnlg-hold").forEach(function(o){ o.classList.remove("mnlg-hold"); }); }catch(e){} }
+  function close(){ var s=document.getElementById("mnlg-sheet"),b=document.getElementById("mnlg-back"); if(s)s.classList.remove("on"); if(b)b.classList.remove("on"); }
 
   function paint(){
     try{ if(user){ var nd=document.getElementById("mnlg-need"); if(nd) nd.classList.remove("on"); } }catch(e){}   // 로그인되면 안내 카드를 걷습니다
