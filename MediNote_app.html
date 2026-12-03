@@ -2365,6 +2365,8 @@ html.mnlg-pill-on .mn-ib{display:none!important;} /* #114 MN-114-3 */
       n.addEventListener("keydown",function(e){ if(e.key==="Escape"){ n.classList.remove("on"); } });
     }
     el("mnlg-need-sub").textContent=msg||"로그인하시면 이 기능을 쓰실 수 있어요.";
+    // 건강 기기 시트(.mnhw-ov)는 z-index 가 가장 높아 카드를 덮습니다 — 열려 있으면 닫고 카드를 보여 줍니다 (PR #255 Codex)
+    try{ document.querySelectorAll(".mnhw-ov.on").forEach(function(o){ o.classList.remove("on"); }); }catch(e){}
     n.classList.add("on");
     try{ el("mnlg-need-go").focus(); }catch(e){}
   }
