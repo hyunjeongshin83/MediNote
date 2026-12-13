@@ -2523,7 +2523,7 @@ html.mnmd-pill-on:not([data-mn-tab="assist"]) .mn-body{padding-bottom:var(--mnmd
       else if(!e.shiftKey&&a===lastF){ e.preventDefault(); first.focus(); }
       return;
     }
-    if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.matches&&e.target.matches('span[role="button"],div[role="button"]')){ e.preventDefault(); e.target.click(); }
+    if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.matches&&e.target.matches('span[role="button"],div[role="button"]')){ e.preventDefault(); if(!e.repeat) e.target.click(); /* 키를 누르고 있는 동안의 반복 keydown 은 click 으로 바꾸지 않습니다 — 안내가 열렸다 닫혔다 합니다 (PR #264 Sourcery) */ }
   });
 })();
 </script>
