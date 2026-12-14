@@ -1511,7 +1511,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
       } else if(/cancel/i.test(m)){
         st("기기 선택을 취소했습니다.");
       } else {
-        st("연결 실패: "+m);
+        try{ console.warn("[MediNote] 기기 연결 실패", m); }catch(_){} st("기기에 연결하지 못했어요. 기기를 켜고 가까이 둔 뒤 다시 눌러 주세요.");
       }
     }
   }
