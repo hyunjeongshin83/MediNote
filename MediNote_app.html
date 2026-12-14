@@ -80,7 +80,8 @@
       });
       var d = null; try{ d = await r.json(); }catch(e){}
       if(d && d.ok) return reply(d.text, { model: d.model, sources: d.sources || [] });
-      return reply((d && d.message) || ("도우미에 연결하지 못했습니다 (" + r.status + ")."));
+      if(!(d && d.message)){ try{ console.warn("[MediNote] 도우미 응답 오류", r.status); }catch(_){} }
+      return reply((d && d.message) || "도우미에 연결하지 못했어요. 잠시 뒤에 다시 물어봐 주세요.");
     }catch(e){
       return reply("도우미에 연결하지 못했습니다. 네트워크를 확인해 주세요.");
     }
@@ -1080,7 +1081,7 @@ button,input,select,textarea{font-family:inherit}</style>
           : '읽은 값은 이 화면에서 보여 줍니다. 앱에는 저장 단추가 아직 없어 서버에 올리지 않습니다.')+'</div>');
       var hcBtn=document.getElementById("mnhwHc"); if(hcBtn) hcBtn.onclick=function(){
         try{ st(hcName+" 읽는 중… (권한 화면이 뜨면 허용해 주세요)"); window.Native.requestHealth(); }
-        catch(e){ st("읽지 못했습니다: "+(e.message||e)); }
+        catch(e){ try{ console.warn("[MediNote] 기기 읽기 실패", e); }catch(_){} st("기기에서 값을 읽지 못했어요. 기기 연결을 확인하고 다시 눌러 주세요."); }
       };
       var hcGet=document.getElementById("mnhwHcGet"); if(hcGet) hcGet.onclick=function(){
         try{ if(typeof window.Native.openHealthConnectInstall==="function") window.Native.openHealthConnectInstall(); else st("Play 스토어에서 「Health Connect」를 찾아 설치해 주세요."); }catch(e){}
@@ -1217,9 +1218,10 @@ button,input,select,textarea{font-family:inherit}</style>
         body:JSON.stringify(rows)});
       if(!r.ok){ var msg=""; try{ msg=(await r.json()).message||""; }catch(_){}
         keepLocal(rows);
-        st("클라우드 저장 실패("+r.status+(msg?" · "+msg:"")+") · 기기에는 저장했어요."); return; }
+        try{ console.warn("[MediNote] 클라우드 저장 실패", r.status, msg); }catch(_){}
+        st("클라우드에 저장하지 못했어요. 기기에는 저장했어요. 잠시 뒤에 다시 눌러 주세요."); return; }
       st("나의 건강기록에 "+rows.length+"건을 저장했습니다.");
-    }catch(e){ keepLocal(rows); st("저장 실패: "+(e.message||e)+" · 기기에는 저장했어요."); }
+    }catch(e){ keepLocal(rows); try{ console.warn("[MediNote] 저장 실패", e); }catch(_){} st("클라우드에 저장하지 못했어요. 기기에는 저장했어요. 잠시 뒤에 다시 눌러 주세요."); }
   }
   window.MediNoteHW={ connect:function(){ openSheet(); return connect(); }, open:openSheet, readings:function(){ return readings; } };
 })();
@@ -1246,7 +1248,7 @@ button,input,select,textarea{font-family:inherit}</style>
       if(!("serviceWorker" in navigator)||!("PushManager" in window)||!secure){ alert("이 브라우저는 푸시 알림을 지원하지 않습니다 (Android Chrome 권장)."); return; }
       var perm=await Notification.requestPermission();
       if(perm!=="granted"){ alert("알림을 받으려면 알림 권한을 허용해 주세요."); return; }
-      if(!VAPID_PUBLIC){ alert("알림 권한을 켰습니다. 실제 접종 알림 발송은 서버 설정(VAPID 키)을 넣으면 동작합니다."); return; }
+      if(!VAPID_PUBLIC){ alert("알림 권한은 켜졌어요."); return; }
       // ready 는 활성 워커가 생길 때까지 기다리는 약속입니다. 등록이 불가능한 곳에서는
       // 거부되지 않고 영원히 멈춥니다 — try/catch 에도 안 걸립니다. 그래서 시한을 둡니다.
       var reg=await Promise.race([
@@ -1259,7 +1261,7 @@ button,input,select,textarea{font-family:inherit}</style>
       var ok=await window.MediNoteKV.rpc("push_subscribe",{p_endpoint:sub.endpoint, p_sub:sub.toJSON()});
       if(ok!==true){ alert("알림 등록이 거부됐습니다. 잠시 후 다시 시도해 주세요."); return; }
       alert("접종 시기 알림을 켰습니다. 예정일 2주 전·3일 전에 알려드립니다.");
-    }catch(e){ alert("알림 설정 실패: "+(e.message||e)); }
+    }catch(e){ try{ console.warn("[MediNote] 알림 설정 실패", e); }catch(_){} alert("알림을 켜지 못했어요. 잠시 뒤에 다시 눌러 주세요."); }
   }
   document.addEventListener("click",function(e){
     try{ var n=e.target,d=0; while(n&&d<6){ var t=(n.textContent||""); if(t.length<70&&/(접종 시기 알림|접종 알림)/.test(t)){ subscribe(); return; } n=n.parentElement; d++; } }catch(_){}
