@@ -83,8 +83,10 @@
       });
       var d = null; try{ d = await r.json(); }catch(e){}
       if(d && d.ok) return reply(d.text, { model: d.model, sources: d.sources || [] });
-      if(!(d && d.message)){ try{ console.warn("[MediNote] 도우미 응답 오류", r.status); }catch(_){} }
-      return reply((d && d.message) || "도우미에 연결하지 못했어요. 잠시 뒤에 다시 물어봐 주세요.");
+      // 서버가 사용자용으로 쓴 글(로그인 필요 · 하루 한도 · 답변 어려움)만 그대로 보이고, 나머지(설정 안 됨 · 상류 오류 등)는 자세한 값을 콘솔에만 남깁니다
+      if(d && d.message && (d.error==="login_required" || d.error==="daily_limit" || d.error==="refusal")) return reply(d.message);
+      try{ console.warn("[MediNote] 도우미 응답 오류", r.status, d && d.error); }catch(_){}
+      return reply("도우미에 연결하지 못했어요. 잠시 뒤에 다시 물어봐 주세요.");
     }catch(e){
       return reply("도우미에 연결하지 못했습니다. 네트워크를 확인해 주세요.");
     }
@@ -1606,7 +1608,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
       if(!("serviceWorker" in navigator)||!("PushManager" in window)||!secure){ alert("이 브라우저는 푸시 알림을 지원하지 않습니다 (Android Chrome 권장)."); return; }
       var perm=await Notification.requestPermission();
       if(perm!=="granted"){ alert("알림을 받으려면 알림 권한을 허용해 주세요."); return; }
-      if(!VAPID_PUBLIC){ alert("알림 권한은 켜졌어요."); return; }
+      if(!VAPID_PUBLIC){ alert("알림 권한은 켜졌어요. 다만 접종 시기 알림은 아직 등록되지 않았어요."); return; }
       // ready 는 활성 워커가 생길 때까지 기다리는 약속입니다. 등록이 불가능한 곳에서는
       // 거부되지 않고 영원히 멈춥니다 — try/catch 에도 안 걸립니다. 그래서 시한을 둡니다.
       var reg=await Promise.race([
