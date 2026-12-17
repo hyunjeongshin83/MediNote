@@ -124,6 +124,7 @@ HealthKit (iOS 앱만)   같은 시트에서 「앱에서 건강(HealthKit) 읽�
                        따로 여는 페이지(오늘증상기록 · 예방접종_데이터API · seed_cards)는 아직 접속합니다 — IP·기기 정보가 Google·jsDelivr 에 남습니다
 푸시 구독              「접종 시기 알림」을 켜면 브라우저의 푸시 서비스(Chrome 은 Google FCM · Safari 는 Apple) 주소와 열쇠가
                        → Supabase push_subscriptions (로그인한 사용자만 · 알려진 푸시 서비스 주소만 · 2026-11-03 #166 MN-51-6. 그 전에 생긴 uid 없는 행은 남아 있음). 보내는 쪽 소스는 저장소에 없습니다 (#16 MN-16-5)
+                       끄는 길은 앱에도 서버에도 아직 없습니다 — 끄기 단추·서버 삭제 함수·「기기에서 지우기」 연동 모두 (#274 MN-274-1 · 대표님 확인 대기)
 기기 백업 (앱 셸)      백업에서 뺍니다 (2026-11-03 대표님 결정 · #83 MN-83-2·3). 안드로이드 앱은 allowBackup="false" + dataExtractionRules 로
                        WebView localStorage(복약 일정·복용 기록·증상 기록 사본)와 SharedPreferences 를 구글 계정 백업·기기 간 이전에서 뺍니다.
                        iOS 앱은 복용 기록을 앱 지원 폴더 MediNoteMeds/ 로 옮기고 그 폴더와 Library/WebKit 에 isExcludedFromBackup 을 겁니다.
