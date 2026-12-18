@@ -1,23 +1,6 @@
 {
-  "updated": "2026-12-18T02:30:00Z",
+  "updated": "2026-12-18T21:20:00Z",
   "runs": [
-    {
-      "at": "2026-12-13T21:08:37Z",
-      "task": "메디노트 리서치",
-      "commits": [],
-      "issues": [
-        {
-          "n": 265,
-          "title": "[리서치] Health Connect·HealthKit · 2026-12-13 HealthKit 을 못 쓰는 iOS 기기에서 시트에 안드로이드용 「Health Connect 설치하기」·Play 스토어 안내가 뜸",
-          "research": true
-        }
-      ],
-      "prs": [],
-      "decisions": [
-        "MN-265-1: iOS 에서 HealthKit 을 쓸 수 없을 때 시트·오류에 『이 기기에서는 건강(HealthKit)을 쓸 수 없습니다』를 쓰고 설치 단추는 숨겨도 될까요 (예/아니오)"
-      ],
-      "note": "코드 변경 없음 · 질문 대기"
-    },
     {
       "at": "2026-12-14T06:11:30Z",
       "task": "최신앱 디자인 · API 실험",
@@ -184,6 +167,30 @@
       "prs": [],
       "decisions": [],
       "note": "BANC·SPARC·SCKAN 인용 대조. 곱셈식 오류(155×3.5≠38.6)·과장·초파리 범위 정정 항목. 코드·카드 없음."
+    },
+    {
+      "at": "2026-12-18T21:06:08Z",
+      "task": "메디노트 리서치",
+      "commits": [],
+      "issues": [
+        {
+          "n": 277,
+          "title": "[리서치] 규제·스토어 · 2026-12-18 iOS 첫 화면 소셜 단추 — App Store 지침 4.8 점검표에 없음",
+          "research": true
+        }
+      ],
+      "prs": [
+        {
+          "n": 278,
+          "title": "docs: 스토어 점검표에 App Store 지침 4.8 행 추가",
+          "state": "merged",
+          "opened": "2026-12-18"
+        }
+      ],
+      "decisions": [
+        "MN-277-2: iOS·안드로이드 설치형 앱 첫 화면에서 안 되는 Google·카카오·네이버 단추를 가리고 이메일 시작만 보이게 해도 될까요"
+      ],
+      "note": "4.8 행은 문서만 병합. 단추 가리기는 대표님 확인 대기"
     }
   ]
 }
