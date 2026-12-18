@@ -58,6 +58,7 @@ AI 도우미에 물은 내용은 외부 AI 사업자(미국)에 전달됩니다.
 | Google Play — Android 16 세분 권한 (2026-04 갱신) | 건강 권한을 종류별로 요청·설명 | 걸음·심박·수면 세 권한만 선언 ✔ · 권한 근거 화면(ACTION_SHOW_PERMISSIONS_RATIONALE) ✔ |
 | Google Play — 정확한 알람 권한 | 두 가지가 다름. `SCHEDULE_EXACT_ALARM`(우리 선언)은 사용자가 설정에서 허용하는 권한이며 Android 14+ 새 설치는 기본 거부. `USE_EXACT_ALARM`은 알람·타이머·캘린더 같은 핵심 기능 앱에 한정된 제한 권한으로 알려져 있음 (제3자 글 기준 · 정책 본문 미확인 · Codex 가 Google 정책 페이지를 근거로 지적) | `SCHEDULE_EXACT_ALARM` 선언 ✔ · 설정 안내 화면(exactAlarmAllowed) ✔ · `USE_EXACT_ALARM` 은 선언하지 않음 · Play Console 에 별도 신고가 필요한지는 미확인 — 출시 전 대표님이 Console 에서 확인 (#216) |
 | Apple — 심사 지침 5.1.3 | HealthKit 데이터를 광고·마케팅·제3자에 쓰지 않고 iCloud 에 저장하지 않음 | HealthKit 값은 화면 표시만, 서버로 안 감 ✔ (CLAUDE.md §3) | <!-- phrase-ok -->
+| Apple — 심사 지침 4.8 (로그인 서비스) | Google·카카오·네이버 같은 제3자 로그인으로 주 계정을 만들면, 이름·이메일만 모으고 이메일을 가릴 수 있는 동등한 로그인을 함께 내야 함 (자체 계정만 쓰면 예외) | 첫 화면에 소셜 단추 3개 + 이메일 코드 로그인. 동등한 서비스로 인정되는지 **미확인** — 제출 전 대표님이 App Store Connect 에서 확인 (#277) |
 
 **데이터 안전 칸 답안 초안** (대표님 확인 뒤 입력)
 
@@ -78,6 +79,7 @@ AI 도우미에 물은 내용은 외부 AI 사업자(미국)에 전달됩니다.
 - [ ] Google Play 건강 앱 신고서 제출 · 데이터 안전 칸을 위 초안대로 (대표님 계정)
 - [ ] Google Play 「의료기기」 표시 항목 — MN-15-4(해당여부 검토) 와 같은 결정 <!-- phrase-ok -->
 - [ ] 개인정보처리방침 URL 등록 (MN-14-4 · 책임자 이름 · 연락처 필요)
+- [ ] 지침 4.8: iOS 에서 소셜 단추를 가리거나 동등한 로그인을 두기로 정함 (#277 MN-277-2)
 - [ ] 「의료기기 해당여부 검토」 신청 여부 결정 (MN-15-4) <!-- phrase-ok -->
 - [ ] App Store 「앱 개인정보」 답을 정하면 `MediNote_apps_0706/ios/MediNote/PrivacyInfo.xcprivacy` 의 NSPrivacyCollectedDataTypes 를 같은 내용으로 채움 — 그때까지 비워 둠 (#150 MN-150-2 · 대표님 결정 2026-11-03)
 - [ ] 대표님 확인
