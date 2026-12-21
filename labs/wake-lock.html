@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>메디노트 실험 — 화면이 꺼지지 않게 붙들기 (Screen Wake Lock)</title>
+<!-- 실험 화면입니다. 앱 본체에서 링크하지 않습니다 (labs/ 아래 별도 화면 규칙).
+     무엇을 실험하나: 혈압계·체온계처럼 블루투스로 값을 읽는 동안, 또는 약 먹는 방법을 보며 따라 하는 동안 화면이 저절로 꺼지면
+     고령 사용자가 다시 켜고 잠금을 풀어야 합니다. navigator.wakeLock.request("screen") 으로 「이 화면이 보이는 동안만」 꺼지지 않게 요청할 수 있습니다.
+     이 화면은 요청·해제와 그 상태만 화면에 보여 줍니다. 브라우저 내장, 무료, 어떤 데이터도 밖으로 나가지 않고 어떤 값도 저장하지 않습니다.
+     자동으로 5분 뒤 스스로 풀어 배터리를 아낍니다. 새 색 · 새 글자 크기는 쓰지 않고 메디노트 토큰만 씁니다. 지원하지 않으면 안내만 보입니다. -->
+<style>
+  :root{ --brand:#0A7168; --brand-deep:#06413E; --n-200:#D8E5E7; --n-700:#274549;
+         --fs-body:1.0625rem; --fs-sub:.9375rem; --fs-title2:1.375rem; --sp-2:8px; --sp-4:16px; --sp-6:24px; --r-md:12px; }
+  html{ font-size:100%; }
+  body{ margin:0; background:#fff; color:var(--n-700); font:var(--fs-body)/1.55 Pretendard,-apple-system,"Noto Sans KR",sans-serif; word-break:keep-all; }
+  main{ max-width:480px; margin:0 auto; padding:var(--sp-6) var(--sp-4); }
+  h1{ font-size:var(--fs-title2); margin:0 0 var(--sp-2); }
+  p{ margin:0 0 var(--sp-4); }
+  .sub{ font-size:var(--fs-sub); }
+  .btn{ display:block; width:100%; min-height:48px; border:0; border-radius:var(--r-md); background:var(--brand); color:#fff; font:inherit; font-weight:700; cursor:pointer; margin-bottom:var(--sp-4); }
+  .btn[disabled]{ background:var(--n-200); color:var(--n-700); cursor:not-allowed; }
+  .btn:focus-visible{ outline:3px solid var(--brand); outline-offset:2px; }
+  dl{ margin:0 0 var(--sp-4); border:2px solid var(--n-200); border-radius:var(--r-md); padding:var(--sp-4); }
+  dt{ font-size:var(--fs-sub); margin-top:var(--sp-2); }
+  dt:first-child{ margin-top:0; }
+  dd{ margin:0; font-weight:700; }
+  #msg{ font-size:var(--fs-sub); min-height:1.5em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>화면이 꺼지지 않게 하기 실험</h1>
+  <p class="sub">값을 읽거나 설명을 따라 하는 동안 화면이 저절로 꺼지지 않게 브라우저에 부탁해요. 이 화면이 보이는 동안만 유지되고, 5분이 지나면 스스로 풀려요. 이 화면은 아무것도 저장하거나 보내지 않아요.</p>
+  <dl aria-live="polite">
+    <dt>지금 상태</dt><dd id="st">확인 중…</dd>
+    <dt>걸린 시간</dt><dd id="ms">—</dd>
+  </dl>
+  <button class="btn" id="on" type="button">화면 켜 두기</button>
+  <button class="btn" id="off" type="button" disabled>켜 두기 풀기</button>
+  <p id="msg" role="status"></p>
+</main>
+<script>
+(function(){
+  var st=document.getElementById("st"), ms=document.getElementById("ms"), on=document.getElementById("on"), off=document.getElementById("off"), msg=document.getElementById("msg");
+  var lock=null, timer=null;
+  if(!("wakeLock" in navigator)){
+    st.textContent="이 브라우저는 지원하지 않아요"; on.disabled=true; return;
+  }
+  st.textContent="꺼지지 않게 하는 중이 아니에요";
+  function released(why){
+    lock=null; if(timer){ clearTimeout(timer); timer=null; }
+    st.textContent="꺼지지 않게 하는 중이 아니에요"; off.disabled=true; on.disabled=false;
+    if(why) msg.textContent=why;
+  }
+  function release(why){ if(lock){ var l=lock; lock=null; l.release().then(function(){ released(why); }); } }
+  on.addEventListener("click", function(){
+    var t0=performance.now();
+    navigator.wakeLock.request("screen").then(function(l){
+      lock=l; ms.textContent=Math.round(performance.now()-t0)+" ms";
+      st.textContent="화면을 켜 두는 중이에요"; off.disabled=false; on.disabled=true; msg.textContent="";
+      l.addEventListener("release", function(){ if(lock===l) released("브라우저가 켜 두기를 풀었어요 (화면이 가려지거나 배터리가 적을 때 풀려요)."); });
+      timer=setTimeout(function(){ release("5분이 지나 스스로 풀었어요."); }, 300000);
+    }, function(e){
+      ms.textContent=Math.round(performance.now()-t0)+" ms";
+      msg.textContent="이번에는 켜 두지 못했어요 ("+(e&&e.name||"오류")+"). 배터리가 적거나 이 화면이 가려져 있으면 안 돼요.";
+    });
+  });
+  off.addEventListener("click", function(){ release("직접 풀었어요."); });
+  // 화면이 가려졌다 돌아오면 브라우저가 자동으로 풀어 버립니다 — 돌아왔을 때 상태를 다시 보여 줍니다
+  document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && !lock){ st.textContent="꺼지지 않게 하는 중이 아니에요"; } });
+})();
+</script>
+</body>
+</html>
