@@ -46,6 +46,7 @@ body{font-family:'Pretendard','Inter',-apple-system,sans-serif;color:var(--d2);l
 label{display:block;font-size:12px;font-weight:800;color:var(--g6);margin:0 2px 6px;}
 input{width:100%;font-family:inherit;font-size:14.5px;color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;background:#F7FCFB;letter-spacing:-.01em;}
 input:focus{outline:none;border-color:var(--g4);background:#fff;}
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--g6);outline-offset:2px;} /* 입력 칸 테두리 #12BDB0 은 흰 바탕 2.35:1 — 3:1 미달이라 키보드 초점은 #0A7168 5.87:1 (MN 화면 스타일 12/22) */
 .row{display:flex;gap:8px;align-items:center;}
 .row input{flex:1;}
 .btn{font-family:inherit;font-weight:800;font-size:16px;border:none;border-radius:11px;padding:11px 14px;cursor:pointer;color:#fff;
