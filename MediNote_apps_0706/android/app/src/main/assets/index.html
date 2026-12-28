@@ -2283,7 +2283,7 @@ html.mnmd-pill-on:not([data-mn-tab="assist"]) .mn-body{padding-bottom:var(--mnmd
     };
     document.querySelectorAll("#mnmdChips button").forEach(function(b){ b.onclick=function(){ var t=b.dataset.t, i=pickTimes.indexOf(t); if(i<0) pickTimes.push(t); else pickTimes.splice(i,1); b.classList.toggle("on",i<0); }; });
     document.getElementById("mnmdAdd").onclick=function(){
-      var name=document.getElementById("mnmdName").value.trim(), custom=document.getElementById("mnmdCustom").value; var times=pickTimes.slice(); if(/^\d\d:\d\d$/.test(custom)) times.push(custom);
+      var name=document.getElementById("mnmdName").value.trim(), custom=document.getElementById("mnmdCustom").value; var times=pickTimes.slice(); if(/^\d\d:\d\d$/.test(custom)) times.push(custom); times=times.filter(function(t,i){ return times.indexOf(t)===i; });   /* 칩과 직접 시각이 같으면 한 번만 (#MN-290-1) */
       if(!name) return stt("약 이름을 적어 주세요"); if(!times.length) return stt("시각을 하나는 골라 주세요");
       sc.items.push({id:"m"+Date.now().toString(36),name:name,times:times.sort()}); sc.on=true; save(); askPersist(); renderList(); document.getElementById("mnmdOn").checked=true; document.getElementById("mnmdName").value=""; stt("추가했어요");
       if("Notification" in window && Notification.permission==="default") Notification.requestPermission();
@@ -2298,7 +2298,7 @@ html.mnmd-pill-on:not([data-mn-tab="assist"]) .mn-body{padding-bottom:var(--mnmd
   function renderList(){
     var el=document.getElementById("mnmdList"); if(!el) return;
     // 빈 상태에 다음 걸음을 적습니다 (#159 MN-159-1 · 대표님 결정 2026-11-03)
-    el.innerHTML = (sc.items.length ? sc.items.map(function(it){ return '<div class="mnmd-row"><div class="t">'+esc(it.name)+'<small>'+it.times.join(" · ")+'</small></div><button type="button" class="x" data-id="'+it.id+'" aria-label="'+esc(it.name)+' 지우기">×</button></div>'; }).join("") : '<div class="mnhw-note">아직 등록한 약이 없어요. 위에 약 이름을 적고 시각을 골라 「추가」를 눌러 주세요.</div>')+
+    el.innerHTML = (sc.items.length ? sc.items.map(function(it){ return '<div class="mnmd-row"><div class="t">'+esc(it.name)+'<small>'+it.times.filter(function(t,i,a){ return a.indexOf(t)===i; }).join(" · ")+'</small></div><button type="button" class="x" data-id="'+it.id+'" aria-label="'+esc(it.name)+' 지우기">×</button></div>'; }).join("") : '<div class="mnhw-note">아직 등록한 약이 없어요. 위에 약 이름을 적고 시각을 골라 「추가」를 눌러 주세요.</div>')+
       (undoDel ? '<div class="mnhw-note" role="status">「'+esc(undoDel.it.name)+'」 알림을 지웠어요.<div class="mnmd-chips" style="margin-top:6px"><button type="button" id="mnmdUndo">되돌리기</button></div></div>' : '');
     var ub=document.getElementById("mnmdUndo");
     if(ub) ub.onclick=function(){ if(!undoDel) return; var d=undoDel; clearUndo(); sc.items.splice(Math.min(d.at,sc.items.length),0,d.it); save(); renderList(); stt("되돌렸어요"); var bx=el.querySelector('.x[data-id="'+d.it.id+'"]'); if(bx) bx.focus(); };
