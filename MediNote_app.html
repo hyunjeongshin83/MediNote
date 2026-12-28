@@ -1530,7 +1530,8 @@ button,input,select,textarea{font-family:inherit}</style>
     var sv=el("mnsy-sev");
     SEV.forEach(function(o){ var b=document.createElement("button"); b.textContent=o.k; b.dataset.k=o.k;
       if(o.k===sev) b.className="sel";
-      b.onclick=function(){ sev=o.k; Array.prototype.forEach.call(sv.children,function(c){c.className=(c.dataset.k===sev)?"sel":"";}); };
+      b.setAttribute("aria-pressed", o.k===sev ? "true" : "false");
+      b.onclick=function(){ sev=o.k; Array.prototype.forEach.call(sv.children,function(c){var on=(c.dataset.k===sev); c.className=on?"sel":""; c.setAttribute("aria-pressed", on?"true":"false");}); };
       sv.appendChild(b); });
 
     el("mnsy-date").value=todayStr();
